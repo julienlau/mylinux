@@ -2153,7 +2153,7 @@
           },
           "editorMode": "code",
           "exemplar": true,
-          "expr": "(minio_cluster_usage_object_total{job=\"$scrape_jobs\"}) / delta(minio_node_scanner_versions_scanned{job=\"$scrape_jobs\"}[24h])",
+          "expr": "(minio_cluster_usage_version_total{job=\"$scrape_jobs\"}) / delta(minio_node_scanner_versions_scanned{job=\"$scrape_jobs\"}[24h])",
           "format": "time_series",
           "instant": true,
           "interval": "",
