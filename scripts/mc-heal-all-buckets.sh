@@ -3,15 +3,15 @@
 # Heal all buckets of an mc alias sequentially (mc admin heal --scan=deep --remove).
 #
 # Examples:
-#   nohup bash mc-heal-all-buckets.sh > /dev/null 2>&1 &
+#   nohup mc-heal-all-buckets.sh > /dev/null 2>&1 &
 #   disown
 #
-#   nohup bash mc-heal-all-buckets.sh -a site1 -l mc-heal-run1.log -d /tmp/mc-heal-all-buckets \
+#   nohup mc-heal-all-buckets.sh -a site1 -l mc-heal-run1.log -d /tmp/mc-heal-all-buckets \
 #     > /dev/null 2>&1 &
 #   disown
 #
 #   # Resume a previous run, skipping buckets already healed:
-#   nohup bash mc-heal-all-buckets.sh -a site1 -l mc-heal-run1.log -d /tmp/mc-heal-all-buckets -r \
+#   nohup mc-heal-all-buckets.sh -a site1 -l mc-heal-run1.log -d /tmp/mc-heal-all-buckets -r \
 #     > /dev/null 2>&1 &
 #   disown
 #
