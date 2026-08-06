@@ -81,5 +81,6 @@ for b in $(mc ls "$ALIAS" | grep '0B' | awk '{print $NF}' | grep '/$'); do
     mc admin heal -r --scan=deep --remove "$ALIAS/$bucket" 2>&1 \
       | grep -v "Green  ->  Green" >> "$bucketlog"
   fi
+  tail -1 "$bucketlog" | tee -a "$SUMMARY"
   echo "=== $(date '+%F %T') END HEALING $bucket ===" | tee -a "$SUMMARY" "$bucketlog"
 done
