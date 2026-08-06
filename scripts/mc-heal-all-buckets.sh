@@ -74,7 +74,7 @@ for b in $(mc ls "$ALIAS" | grep '0B' | awk '{print $NF}' | grep '/$'); do
     continue
   fi
 
-  echo "=== $(date '+%F %T') START HEALING $bucket ===" | tee -a "$SUMMARY" "$bucketlog"
+  echo "=== $(date '+%F %T') START HEALING $bucket -> $bucketlog ===" | tee -a "$SUMMARY" "$bucketlog"
   if [[ "$VERBOSE" -eq 1 ]]; then
     mc admin heal -r --scan=deep --remove "$ALIAS/$bucket" >> "$bucketlog" 2>&1
   else
