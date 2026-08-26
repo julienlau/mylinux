@@ -1,4 +1,8 @@
-# sudo usermod $UESR -a -G wheel
+HISTSIZE=100000
+HISTFILESIZE=200000
+HISTCONTROL=ignoreboth
+shopt -s histappend
+# sudo usermod $USER -a -G wheel
 #sudoers# %wheel ALL=(ALL) ALL
 #sudoers# Defaults    timestamp_timeout=-1
 # sudo openvpn --config ~/.ssh/client.ovpn
@@ -61,13 +65,13 @@ fi
 if [[ -e ~/.secret ]]; then
     source ~/.secret
 fi
-
 # Ubuntu 22.04 desktop
-bind 'set enable-bracketed-paste off' 2>/dev/null
+# bind 'set enable-bracketed-paste off' 2>/dev/null
 
 # Uncomment the following line if you don't like systemctl's auto-paging feature:
 # export SYSTEMD_PAGER=
 
+# export COLORTERM=truecolor
 export myshell=$(which bash)
 export kernelver=$(uname -s)$(uname -r)
 if [[ ! -z $(which lsb_release 2>/dev/null) ]] ; then
@@ -77,9 +81,7 @@ fi
 #export osname=`python -c 'import sys; sys.path.append("/usr/lib/python2.6/site-packages/"); from ambari_commons import OSCheck; print OSCheck.get_os_family()'`
 #export osversion=`python -c 'import sys; sys.path.append("/usr/lib/python2.6/site-packages/"); from ambari_commons import OSCheck; print OSCheck.get_os_major_version()'`
 export platform=$(uname -s)
-if [[ "$USER" = "root" ]]; then
-    export HOME=/root
-fi
+
 #export user=$USER
 if [[ -z $HOST && -z $HOSTNAME  ]] ; then
     export HOST="$(uname -n)"
@@ -92,9 +94,9 @@ fi
 export tabulation=`echo -e "\t"`
 # export pyver=`python -c 'import platform; major, minor, patch = platform.python_version_tuple(); print(f"{major}.{minor}")'`
 #============================================================
-export mylistSsh=$(grep -v -e "^#" -e "localhost" /etc/hosts | sed '/^$/d' | grep "^[0-9]" | awk '{print $2}' | sort | uniq)
-export allhost=($(grep -v -e "^#" -e "localhost" /etc/hosts | sed '/^$/d' | grep "^[0-9]" | awk '{print $2}'))
-export allip=($(grep -v -e "^#" -e "localhost" /etc/hosts | sed '/^$/d' | grep "^[0-9]" | awk '{print $1}'))
+# export mylistSsh=$(grep -v -e "^#" -e "localhost" /etc/hosts | sed '/^$/d' | grep "^[0-9]" | awk '{print $2}' | sort | uniq)
+# export allhost=($(grep -v -e "^#" -e "localhost" /etc/hosts | sed '/^$/d' | grep "^[0-9]" | awk '{print $2}'))
+# export allip=($(grep -v -e "^#" -e "localhost" /etc/hosts | sed '/^$/d' | grep "^[0-9]" | awk '{print $1}'))
 #============================================================
 # Functions (1)
 #
@@ -1438,10 +1440,10 @@ mycolor () {
 #        black)   color_fg=30;;
         red|1|0)     color_fg=31;;
         green|2)   color_fg=32;;
-        yellow|3|8)  color_fg=33;;
+        yellow|3)  color_fg=33;;
         4)    color_fg=38;;
-        blue|3|8)    color_fg=34;;
-        magenta|purple|7|5) color_fg=35;;
+        blue|8)    color_fg=34;;
+        magenta|purple|5) color_fg=35;;
         cyan|6)    color_fg=36;;
         white|7)   color_fg=37;;
         -)       color_fg='';;
@@ -1469,7 +1471,7 @@ mycolor () {
         blue|4)    color_bg=44;;
         magenta|purple|5) color_bg=45;;
         cyan|6)    color_bg=46;;
-        white|7)   color_bg=47;;
+        # white|7)   color_bg=47;;
         lightgray|8)   color_bg=100;;
         # darkgray|9)   color_bg="\e[48;5;238";;
         # darkblue|10)   color_bg="\e[48;5;17";;
@@ -1907,6 +1909,8 @@ kernelpurge() {
 export tmpstr=tmp_$USER\_$(date '+%y%m%d')_$(date '+%H%M%S')
 idir=$(pwd)
 
+export XAUTHORITY=$HOME/.Xauthority
+
 ########
 #PROMPT#
 ########
@@ -1980,6 +1984,8 @@ alias dockerrm="docker rm -v \$(docker ps -a -q -f status=exited)"
 alias envretrieve="rsync -tvc $scriptsdir/.bashrc $HOME/ && rsync -tvc $scriptsdir/.gitconfig $HOME/ && rsync -tvc $scriptsdir/.emacs $HOME/ && rsync -rtvc $scriptsdir/.emacs.d $HOME/ "
 alias envbackup="rsync -rtvc $HOME/.bashrc $HOME/.gitconfig $HOME/.emacs $HOME/.emacs.d $scriptsdir/ && chmod -R go+rX $scriptsdir"
 #
+alias firemark="firemark -m 'Pepite Data Confidential' --opacity 0.2 -t stencil --filigrane border -c lightblue"
+alias llrm="rm -rf ~/.config/Ledger\ Live"
 alias hrm="hdfs dfs -rm"
 alias hcp="hdfs dfs -cp"
 alias hmv="hdfs dfs -mv"
@@ -2017,18 +2023,13 @@ alias gitfps='list=$(find . -type d -name ".git" | sed "s/.git//g"); cwd=$(pwd);
 alias gitprune="git reflog expire --expire=now --all; git gc --aggressive --prune=now"
 
 alias alarm="vlc ~/alarm.mp3"
+alias orii="ori --model z-ai/glm-5.3-flash"
 #------------------------------------------------------------------------------
 # Export
 #
 exporte KUBECONFIG=$KUBECONFIG:$HOME/.kube/config
 
-if [[ ! -z $(which sublime 2>/dev/null) ]] ; then
-    export EDITOR=sublime
-elif [[ ! -z $(which emacs 2>/dev/null) ]] ; then
-    export EDITOR=emacs
-else
-    export EDITOR=vi
-fi
+export EDITOR=vi
 exporte JAVA_HOME=$(readlink -f /usr/bin/java | sed "s:/bin/java::")
 # exporte JDK_HOME=$(readlink -f /usr/bin/javac | sed "s:/bin/javac::")
 # exporte JAVA_ROOT=$JAVA_HOME
@@ -2036,12 +2037,12 @@ exporte JAVA_HOME=$(readlink -f /usr/bin/java | sed "s:/bin/java::")
 # exporte SDK_HOME=$JDK_HOME
 export SBT_OPTS="-Xmx5G"
 export ANT_OPTS="-Xmx5G"
-#export COLUMNS=256
-#export TERM=ansi
+# export COLUMNS=256
+# export TERM=ansi
+# export TERM=xterm-color
 # problems with scala term
-export TERM=xterm-color
-export scalaversion=`scala -version 2>&1 | awk -F 'version' '{print $2}' | awk  '{print $1}'`
-export scalaver=`echo $scalaversion | awk -F '.' '{print $1"."$2}'`
+# export scalaversion=`scala -version 2>&1 | awk -F 'version' '{print $2}' | awk  '{print $1}'`
+# export scalaver=`echo $scalaversion | awk -F '.' '{print $1"."$2}'`
 export DOCKER_BUILDKIT=1
 
 alias mamba=micromamba
@@ -2134,6 +2135,8 @@ if [[ ! -z $(which cqlsh 2>/dev/null) ]] ; then
     export CQLSH_HOST=$(myip)
 fi
 
+export HERMES_HOME=~/.hermes
+
 # git branch -d -r julien && git push origin --delete julien
 # git clone --bare toto.git # takes all branches and tags
 ###Git uses the ^ notation to mean "one commit prior."
@@ -2189,6 +2192,40 @@ if [[ ! -z $idir ]]; then
     unset idir
 fi
 
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+# nvm use node >/dev/null 2>&1 # prefer doing only once: nvm alias default node
+
+[[ -e ~/.cargo/env ]] && . "$HOME/.cargo/env"
+
+[[ -e ~/.alteia.sh ]] && source ~/.alteia.sh
+#----------------------------------   E O F   ----------------------------------
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export_no_void PATH="$BUN_INSTALL/bin:$PATH"
+
+# Node.js 22 (snap)
+export_no_void PATH="/snap/bin:$PATH"
+
+# pnpm
+export PNPM_HOME="/home/julien/.local/share/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end
+
+# Agent Reach — restart helper
+alias agent-reach-start='bash ~/.agent-reach/start.sh'
+
+# kimi-code
+export_no_void PATH="$HOME/.kimi-code/bin:$PATH"
+
+# grok
+export_no_void PATH="$HOME/.grok/bin:$PATH"
+
 # >>> conda initialize >>>
 # !! Contents within this block are managed by 'conda init' !!
 __conda_setup="$('/opt/miniconda3/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
@@ -2204,10 +2241,3 @@ fi
 unset __conda_setup
 # <<< conda initialize <<<
 
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-[[ -e ~/.cargo/env ]] && . "$HOME/.cargo/env"
-
-[[ -e ~/.alteia.sh ]] && source ~/.alteia.sh
-#----------------------------------   E O F   ----------------------------------
