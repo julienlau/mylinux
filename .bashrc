@@ -1,12 +1,19 @@
+# root : conserver les defaults Debian/Ubuntu (umask 022 + sbin dans PATH)
+if [ "$EUID" -eq 0 ]; then
+    umask 022
+    case ":$PATH:" in
+        *:/usr/sbin:*|*:/sbin:*) ;;
+        *) export PATH="/usr/local/sbin:/usr/sbin:/sbin:$PATH" ;;
+    esac
+fi
+
 HISTSIZE=100000
 HISTFILESIZE=200000
 HISTCONTROL=ignoreboth
 shopt -s histappend
 # sudo usermod $USER -a -G wheel
 #sudoers# %wheel ALL=(ALL) ALL
-#sudoers# Defaults    timestamp_timeout=-1
-# sudo openvpn --config ~/.ssh/client.ovpn
-# login=jlu password=windowsPassword
+#sudoers# Defaults    timestamp_timeout=300
 # ssh-keygen -o -a 100 -t ed25519 -f ~/.ssh/id_ed25519
 # ssh-keygen -o -t rsa -b 4096 -f ~/.ssh/id_rsa
 # ## support xauth pour les applis X: 
@@ -14,14 +21,8 @@ shopt -s histappend
 
 # sudo sysctl -w vm.swappiness=1
 # kernel boot options : nomodeset nouveau.modeset=0 pci=noaer pci=nomsi libata.noacpi=1 nvidia-drm.modeset=1
-# ubuntu nvidia: echo "options nvidia-drm modeset=1" >> /etc/modprobe.d/nvidia.conf
-# ubuntu: install nvidia and blacklist nouveau; vi /etc/default/grub # GRUB_CMDLINE_LINUX="pci=nomsi" ; sudo update-grub; 
 # lspci -nnk | grep -i vga -A3 | grep 'in use'
 # hwinfo --gfxcard
-
-# fix sound ubuntu
-# pulseaudio -k # kill the process to force restart by systemd
-# sudo alsa force-reload
 
 # blkid -c /dev/null -o list
 # lsblk -o name,label,partlabel,size,uuid,mountpoint
@@ -49,8 +50,6 @@ export XZ_OPT='-T0'
 
 # echo "set zoom level on an anker webcam" ; v4l2-ctl --list-devices ; v4l2-ctl --device /dev/video4 --list-ctrls ; v4l2-ctl --device /dev/video4 --set-ctrl=zoom_absolute=400
 
-# docker run -d --name=netdata   -p 19999:19999   -v netdataconfig:/etc/netdata   -v netdatalib:/var/lib/netdata   -v netdatacache:/var/cache/netdata   -v /etc/passwd:/host/etc/passwd:ro   -v /etc/group:/host/etc/group:ro   -v /proc:/host/proc:ro   -v /sys:/host/sys:ro   -v /etc/os-release:/host/etc/os-release:ro   --restart unless-stopped   --cap-add SYS_PTRACE   --security-opt apparmor=unconfined   netdata/netdata
-
 test -s ~/.alias && . ~/.alias || true
 
 # Source global definitions
@@ -70,6 +69,9 @@ fi
 
 # Uncomment the following line if you don't like systemctl's auto-paging feature:
 # export SYSTEMD_PAGER=
+
+# Tell sudo which program to use 
+export SUDO_ASKPASS=/usr/bin/ssh-askpass
 
 # export COLORTERM=truecolor
 export myshell=$(which bash)
@@ -1909,7 +1911,15 @@ kernelpurge() {
 export tmpstr=tmp_$USER\_$(date '+%y%m%d')_$(date '+%H%M%S')
 idir=$(pwd)
 
-export XAUTHORITY=$HOME/.Xauthority
+# X11 / ssh : pour le forwarding X11 entrant, sshd ecrit le cookie bidon dans
+# ~/.Xauthority ; en session ssh, XAUTHORITY ne doit donc pas pointer ailleurs
+# (ex: fichier .mutter-Xwaylandauth.* de la session graphique), sinon les applis
+# X distantes sont rejetees ("wrong authentication"). Hors session ssh, on ne
+# touche a rien : la session graphique (Wayland/mutter) positionne XAUTHORITY
+# elle-meme, ce qui permet au client ssh local de trouver le vrai cookie.
+if [ -n "$SSH_CONNECTION" ]; then
+    unset XAUTHORITY
+fi
 
 ########
 #PROMPT#
@@ -2029,7 +2039,7 @@ alias orii="ori --model z-ai/glm-5.3-flash"
 #
 exporte KUBECONFIG=$KUBECONFIG:$HOME/.kube/config
 
-export EDITOR=vi
+export EDITOR=vim
 exporte JAVA_HOME=$(readlink -f /usr/bin/java | sed "s:/bin/java::")
 # exporte JDK_HOME=$(readlink -f /usr/bin/javac | sed "s:/bin/javac::")
 # exporte JAVA_ROOT=$JAVA_HOME
@@ -2093,7 +2103,6 @@ export PIP_DEFAULT_TIMEOUT=60
 
 # modify environment variables for everyone
 exporte scriptsdir=/home/jlu/scripts
-exporte PATH=$PATH:.
 exporte PATH=$PATH:~/.local/bin
 exporte PATH=$PATH:~/bin
 exporte PATH=$PATH:~/.krew/bin
@@ -2210,7 +2219,7 @@ export_no_void PATH="$BUN_INSTALL/bin:$PATH"
 export_no_void PATH="/snap/bin:$PATH"
 
 # pnpm
-export PNPM_HOME="/home/julien/.local/share/pnpm"
+export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
   *":$PNPM_HOME/bin:"*) ;;
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
@@ -2228,16 +2237,37 @@ export_no_void PATH="$HOME/.grok/bin:$PATH"
 
 # >>> conda initialize >>>
 # !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/opt/miniconda3/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/opt/miniconda3/etc/profile.d/conda.sh" ]; then
-        . "/opt/miniconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="/opt/miniconda3/bin:$PATH"
+# (adapte multi-host : le prefix conda depend de la machine —
+#  /opt/miniconda3 sur msus/einstein, ~/miniconda3 sur gaia, /home/opt/miniconda3 sur gp75)
+# on retient le premier prefix dont le binaire conda fonctionne reellement
+# (evite une install copiee avec shebang cassé, ex: /home/opt/miniconda3 sur gaia)
+_conda_prefix=""
+for _p in /opt/miniconda3 "$HOME/miniconda3" /home/opt/miniconda3; do
+    if [ -x "$_p/bin/conda" ] && "$_p/bin/conda" --version >/dev/null 2>&1; then
+        _conda_prefix="$_p"
+        break
     fi
+done
+unset _p
+if [ -n "$_conda_prefix" ]; then
+    __conda_setup="$("$_conda_prefix/bin/conda" 'shell.bash' 'hook' 2> /dev/null)"
+    if [ $? -eq 0 ]; then
+        eval "$__conda_setup"
+    else
+        if [ -f "$_conda_prefix/etc/profile.d/conda.sh" ]; then
+            . "$_conda_prefix/etc/profile.d/conda.sh"
+        else
+            export PATH="$_conda_prefix/bin:$PATH"
+        fi
+    fi
+    unset __conda_setup
 fi
-unset __conda_setup
+unset _conda_prefix
 # <<< conda initialize <<<
 
+
+# Secrets locaux non synchronises (ex: credentials API) — fichier chmod 600
+[ -f "$HOME/.secret" ] && . "$HOME/.secret"
+
+# opencode
+export PATH="$HOME/.opencode/bin:$PATH"
