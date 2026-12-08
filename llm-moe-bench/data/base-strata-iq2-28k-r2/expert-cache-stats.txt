@@ -1,0 +1,18 @@
+baseline-0/server.log:[strata] filling the GPU's expert cache (3810 experts, 3.53 GiB of VRAM) ...
+baseline-0/server.log:[strata] done: 256 tokens in 11 s (96.1 tok/s) (length, cancel=False), expert cache 88.3% hit (+1.0% of the routed experts over PCIe)
+baseline-0/server.log:[strata] done: 256 tokens in 11 s (101.6 tok/s) (length, cancel=False), expert cache 91.9% hit (+0.8% of the routed experts over PCIe)
+baseline-0/server.log:[strata] done: 174 tokens in 10 s (100.1 tok/s) (stop, cancel=False), expert cache 94.1% hit (+0.5% of the routed experts over PCIe)
+baseline-0/server.log:[strata] done: 256 tokens in 11 s (96.7 tok/s) (length, cancel=False), expert cache 94.6% hit (+0.4% of the routed experts over PCIe)
+baseline-0/server.log:[strata] done: 256 tokens in 11 s (100.5 tok/s) (length, cancel=False), expert cache 94.2% hit (+0.5% of the routed experts over PCIe)
+baseline-1/server.log:[strata] filling the GPU's expert cache (3810 experts, 3.53 GiB of VRAM) ...
+baseline-1/server.log:[strata] done: 256 tokens in 11 s (96.2 tok/s) (length, cancel=False), expert cache 88.9% hit (+1.5% of the routed experts over PCIe)
+baseline-1/server.log:[strata] done: 137 tokens in 10 s (97.1 tok/s) (stop, cancel=False), expert cache 92.4% hit (+0.6% of the routed experts over PCIe)
+baseline-1/server.log:[strata] done: 256 tokens in 11 s (90.6 tok/s) (length, cancel=False), expert cache 93.5% hit (+0.7% of the routed experts over PCIe)
+baseline-1/server.log:[strata] done: 246 tokens in 11 s (86.0 tok/s) (stop, cancel=False), expert cache 93.9% hit (+0.5% of the routed experts over PCIe)
+baseline-1/server.log:[strata] done: 136 tokens in 10 s (96.4 tok/s) (stop, cancel=False), expert cache 95.0% hit (+0.4% of the routed experts over PCIe)
+baseline-2/server.log:[strata] filling the GPU's expert cache (3810 experts, 3.53 GiB of VRAM) ...
+baseline-2/server.log:[strata] done: 256 tokens in 11 s (97.4 tok/s) (length, cancel=False), expert cache 90.6% hit (+2.7% of the routed experts over PCIe)
+baseline-2/server.log:[strata] done: 166 tokens in 10 s (90.4 tok/s) (stop, cancel=False), expert cache 94.6% hit (+1.7% of the routed experts over PCIe)
+baseline-2/server.log:[strata] done: 256 tokens in 11 s (95.8 tok/s) (length, cancel=False), expert cache 95.4% hit (+1.5% of the routed experts over PCIe)
+baseline-2/server.log:[strata] done: 256 tokens in 11 s (90.3 tok/s) (length, cancel=False), expert cache 95.5% hit (+1.6% of the routed experts over PCIe)
+baseline-2/server.log:[strata] done: 149 tokens in 10 s (91.2 tok/s) (stop, cancel=False), expert cache 94.8% hit (+1.8% of the routed experts over PCIe)

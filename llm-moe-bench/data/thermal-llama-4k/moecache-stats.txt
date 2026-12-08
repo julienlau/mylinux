@@ -1,0 +1,24 @@
+cold-0/server.log:0.03.561.768 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
+cold-0/server.log:0.59.891.729 I llama_moe_cache: ubatch <= 8: hits = 678051, misses = 27112 (0 on the CPU), hit rate = 96.16%, uploaded = 25448.31 MiB
+cold-0/server.log:0.59.891.731 I llama_moe_cache: ubatch  > 8: hits = 6127, misses = 4622 (0 on the CPU), hit rate = 57.00%, uploaded = 4396.33 MiB
+cold-0/server.log:0.59.891.732 I llama_moe_cache: large batches: 209619 experts copied from the cache, 66172.52 MiB
+cold-1/server.log:0.03.496.993 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
+cold-1/server.log:0.59.764.029 I llama_moe_cache: ubatch <= 8: hits = 678051, misses = 27112 (0 on the CPU), hit rate = 96.16%, uploaded = 25448.31 MiB
+cold-1/server.log:0.59.764.032 I llama_moe_cache: ubatch  > 8: hits = 6127, misses = 4622 (0 on the CPU), hit rate = 57.00%, uploaded = 4396.33 MiB
+cold-1/server.log:0.59.764.032 I llama_moe_cache: large batches: 209619 experts copied from the cache, 66172.52 MiB
+cold-2/server.log:0.03.492.700 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
+cold-2/server.log:0.59.811.078 I llama_moe_cache: ubatch <= 8: hits = 678051, misses = 27112 (0 on the CPU), hit rate = 96.16%, uploaded = 25448.31 MiB
+cold-2/server.log:0.59.811.081 I llama_moe_cache: ubatch  > 8: hits = 6127, misses = 4622 (0 on the CPU), hit rate = 57.00%, uploaded = 4396.33 MiB
+cold-2/server.log:0.59.811.082 I llama_moe_cache: large batches: 209619 experts copied from the cache, 66172.52 MiB
+hot-0/server.log:0.03.482.239 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
+hot-0/server.log:0.59.732.012 I llama_moe_cache: ubatch <= 8: hits = 678051, misses = 27112 (0 on the CPU), hit rate = 96.16%, uploaded = 25448.31 MiB
+hot-0/server.log:0.59.732.015 I llama_moe_cache: ubatch  > 8: hits = 6127, misses = 4622 (0 on the CPU), hit rate = 57.00%, uploaded = 4396.33 MiB
+hot-0/server.log:0.59.732.015 I llama_moe_cache: large batches: 209619 experts copied from the cache, 66172.52 MiB
+hot-1/server.log:0.03.479.617 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
+hot-1/server.log:0.59.786.242 I llama_moe_cache: ubatch <= 8: hits = 678051, misses = 27112 (0 on the CPU), hit rate = 96.16%, uploaded = 25448.31 MiB
+hot-1/server.log:0.59.786.245 I llama_moe_cache: ubatch  > 8: hits = 6127, misses = 4622 (0 on the CPU), hit rate = 57.00%, uploaded = 4396.33 MiB
+hot-1/server.log:0.59.786.245 I llama_moe_cache: large batches: 209619 experts copied from the cache, 66172.52 MiB
+hot-2/server.log:0.03.483.887 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
+hot-2/server.log:0.59.717.139 I llama_moe_cache: ubatch <= 8: hits = 678051, misses = 27112 (0 on the CPU), hit rate = 96.16%, uploaded = 25448.31 MiB
+hot-2/server.log:0.59.717.141 I llama_moe_cache: ubatch  > 8: hits = 6127, misses = 4622 (0 on the CPU), hit rate = 57.00%, uploaded = 4396.33 MiB
+hot-2/server.log:0.59.717.142 I llama_moe_cache: large batches: 209619 experts copied from the cache, 66172.52 MiB

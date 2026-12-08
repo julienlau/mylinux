@@ -1,0 +1,12 @@
+{"arm": "drafter-on", "prompt": "count", "rep": 0, "tokens": 400, "decode_tps": 102.4, "draft_n": 20, "draft_accepted": 0, "sha": "9410bf4fc202"}
+{"arm": "drafter-on", "prompt": "count", "rep": 1, "tokens": 400, "decode_tps": 107.0, "draft_n": 0, "draft_accepted": 0, "sha": "9410bf4fc202"}
+{"arm": "drafter-on", "prompt": "code-edit", "rep": 0, "tokens": 269, "decode_tps": 169.2, "draft_n": 190, "draft_accepted": 149, "sha": "f1bfe34ab1fc"}
+{"arm": "drafter-on", "prompt": "code-edit", "rep": 1, "tokens": 269, "decode_tps": 182.4, "draft_n": 205, "draft_accepted": 155, "sha": "f1bfe34ab1fc"}
+{"arm": "drafter-on", "prompt": "prose", "rep": 0, "tokens": 268, "decode_tps": 95.4, "draft_n": 8, "draft_accepted": 1, "sha": "93ad649fd0a7"}
+{"arm": "drafter-on", "prompt": "prose", "rep": 1, "tokens": 290, "decode_tps": 103.7, "draft_n": 12, "draft_accepted": 1, "sha": "3b26b93793d3"}
+{"arm": "drafter-off", "prompt": "count", "rep": 0, "tokens": 400, "decode_tps": 99.1, "draft_n": 0, "draft_accepted": 0, "sha": "9410bf4fc202"}
+{"arm": "drafter-off", "prompt": "count", "rep": 1, "tokens": 400, "decode_tps": 102.9, "draft_n": 0, "draft_accepted": 0, "sha": "9410bf4fc202"}
+{"arm": "drafter-off", "prompt": "code-edit", "rep": 0, "tokens": 269, "decode_tps": 96.2, "draft_n": 0, "draft_accepted": 0, "sha": "f1bfe34ab1fc"}
+{"arm": "drafter-off", "prompt": "code-edit", "rep": 1, "tokens": 269, "decode_tps": 99.9, "draft_n": 0, "draft_accepted": 0, "sha": "f1bfe34ab1fc"}
+{"arm": "drafter-off", "prompt": "prose", "rep": 0, "tokens": 293, "decode_tps": 93.5, "draft_n": 0, "draft_accepted": 0, "sha": "746629d55151"}
+{"arm": "drafter-off", "prompt": "prose", "rep": 1, "tokens": 306, "decode_tps": 98.8, "draft_n": 0, "draft_accepted": 0, "sha": "ab1498c2fc3d"}

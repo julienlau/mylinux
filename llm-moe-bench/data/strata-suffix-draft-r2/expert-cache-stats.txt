@@ -1,0 +1,14 @@
+drafter-off/server.log:[strata] filling the GPU's expert cache (3810 experts, 3.53 GiB of VRAM) ...
+drafter-off/server.log:[strata] done: 400 tokens in 4 s (99.1 tok/s) (length, cancel=False), expert cache 94.1% hit (+0.3% of the routed experts over PCIe)
+drafter-off/server.log:[strata] done: 400 tokens in 4 s (102.9 tok/s) (length, cancel=False), expert cache 98.3% hit
+drafter-off/server.log:[strata] done: 269 tokens in 3 s (96.2 tok/s) (stop, cancel=False), expert cache 89.1% hit (+1.2% of the routed experts over PCIe)
+drafter-off/server.log:[strata] done: 269 tokens in 3 s (99.9 tok/s) (stop, cancel=False), expert cache 93.0% hit (+0.4% of the routed experts over PCIe)
+drafter-off/server.log:[strata] done: 293 tokens in 3 s (93.5 tok/s) (stop, cancel=False), expert cache 89.4% hit (+1.4% of the routed experts over PCIe)
+drafter-off/server.log:[strata] done: 306 tokens in 3 s (98.8 tok/s) (stop, cancel=False), expert cache 94.4% hit (+0.5% of the routed experts over PCIe)
+drafter-on/server.log:[strata] filling the GPU's expert cache (3810 experts, 3.53 GiB of VRAM) ...
+drafter-on/server.log:[strata] done: 400 tokens in 4 s (102.4 tok/s) (length, cancel=False), expert cache 94.4% hit (+0.4% of the routed experts over PCIe)
+drafter-on/server.log:[strata] done: 400 tokens in 4 s (107.0 tok/s) (length, cancel=False), expert cache 98.5% hit
+drafter-on/server.log:[strata] done: 269 tokens in 2 s (169.2 tok/s) (stop, cancel=False), expert cache 90.4% hit (+1.4% of the routed experts over PCIe)
+drafter-on/server.log:[strata] done: 269 tokens in 2 s (182.4 tok/s) (stop, cancel=False), expert cache 93.1% hit (+0.9% of the routed experts over PCIe)
+drafter-on/server.log:[strata] done: 268 tokens in 3 s (95.4 tok/s) (stop, cancel=False), expert cache 86.9% hit (+1.0% of the routed experts over PCIe)
+drafter-on/server.log:[strata] done: 290 tokens in 3 s (103.7 tok/s) (stop, cancel=False), expert cache 94.6% hit (+0.2% of the routed experts over PCIe)
