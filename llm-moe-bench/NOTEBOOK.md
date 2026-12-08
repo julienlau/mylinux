@@ -554,7 +554,7 @@ Median over 5 runs [min to max]; decode = 1000 / ITL p50; TTFT p50; output = AIP
    Strata leads tuned llama.cpp by 16 to 32% depending on heat; tuned llama.cpp is 1.9 to 2.1x `--fit` and does not care
    about heat. Report both protocols.
 
-### 2026-12-08 20:45: UD-IQ4_XS file check (start of part 2: Strata only, 256k, code review)
+### 2026-12-08 20:45: UD-IQ4_XS file check (prep for part 3: Strata only, 256k, code review; part 2 stays the BoTorch search over both engines)
 
 Part 2 candidate quant: UD-IQ4_XS, which Strata's Qwen4 catalog runs as a GGUF build
 (`qwen4_family.GGUF_BUILDS`: UD-Q4_K_XL, UD-IQ4_XS, UD-IQ3_XXS, Q5/Q6/Q8). UD-Q3_K_XL is not in that list, and SC117
@@ -580,6 +580,93 @@ BF16 MTP tensors (`tools/mtp_fetch.py` → `mtp_pack.py` → `mtp_rt.py`, about 
 (`c93e56b887`) is not in Strata yet. The drafter is the official, not abliterated, head: every draft is verified, so
 text is unchanged, but acceptance (and so the speedup) may be a little lower than on the official model. Our IQ2_XS
 install has no drafter (`--mtp off`); turning MTP on means re-running setup with the fetch.
+
+### 2026-12-08 21:30: where Strata keeps the PLE table (probe)
+
+Question for part 3: can the PLE table (`per_layer_token_embd`, GGUF part 2, 11.5 GB) be read from the NVMe instead of
+RAM, to free memory? Probe (`ple_probe.sh`, IQ2_XS 32k profile, one 42-token prompt, 128 tokens out): the engine
+process (`strata-host`) maps part 2 with `mmap`; it is file-backed page cache, not copied, not locked (`VmLck` 0,
+`VmPin` 0, smaps `Locked` 0). After evicting the file from the page cache (`posix_fadvise DONTNEED`, `fincore` 0 B),
+the whole 10.7 GiB is resident again by the time the server is ready (14 s): the engine reads the full table at
+load. Engine RSS 26.8 GB = 14.7 GB anonymous (host experts and buffers) + 11.6 GB file (the PLE) + 0.55 GB shmem.
+The CUDA build has no switch for it: `--ple-io` (direct reads through `PleReader`/`DirectFile`) is passed only on
+Strix Halo (`STRATA_HALO_Q4=1`), `--ple-ram` is in the ignored-flag list.
+
+So "PLE from NVMe" means capping the engine's memory (a cgroup `MemoryHigh` under `systemd-run --user --scope`) so the
+kernel evicts PLE pages and faults rows back in from the NVMe on demand. A token touches one row of the table, so the
+working set is the rows of the tokens a workload uses, a small share of the table. Prediction: about 9 to 10 GB of
+RAM freed at a cap of anonymous + 1 to 2 GB, decode unchanged once warm, and TTFT of a long cold prompt a little
+higher (host-side PLE gather waits on page faults). Risk: readahead or the load-time full read fighting the cap.
+
+### 2026-12-08 21:50–22:15: part 2 design, first multi-turn try at 256k then 128k
+
+Part 2 design (agreed): constrained BoTorch search over both engines, UD-IQ2_XS, same settings on both sides where
+they exist (context, 8-bit KV, one slot, prompt cache on, MTP weights of the same 2026-12-07 update, greedy, thinking
+off), workload close to daily coding use: multi-turn conversations whose later turns reuse the prompt cache. Context
+first 256k, then **131072 (128k)** after llama.cpp failed to load at 256k (compute buffer of 2.6 GB with `-ub 2048`,
+out of VRAM even with no MoE cache).
+
+Setup: Strata re-installed with `--mtp on` (log `runs/strata-setup-iq2-mtp.log`): it fetched Qwen's BF16 MTP tensors
+(1.72 GB) and built `prepared/UD-IQ3_XXS/mtp-rt`; the run config gains `qwen4_mtp`, `qwen4_mtp_mode`,
+`qwen4_mtp_spec` (default 3), engine args unchanged; the MTP-off config is kept as `*.mtp-off.json`. `tune.py` gains
+`--turns N` (AIPerf `--conversation-turn-mean N --conversation-turn-stddev 0`), `--mtp-spec N` (llama.cpp
+`--spec-type draft-mtp --spec-draft-n-max N`; Strata `qwen4_mtp_mode/spec`) and passes `--ctx` to Strata as
+`--max-context`. Script `scripts/multiturn-trial.sh`, per-turn table `scripts/turns.py`.
+
+Workload: `--turns 4 --isl 16000 --osl 256 --requests 8 --warmup 1` (2 measured conversations growing 16k → 65k;
+AIPerf sends the model's real answers back as history). Both engines reuse the cache: each turn processes only its
+~16k new tokens (`usage_prompt_cache_read_tokens` = the previous turns). AIPerf rejects `--warmup 0` (my first fit
+probe failed on that, so the first llama.cpp runs had no MoE cache and are discarded).
+
+llama.cpp at 128k, part-1 settings (`--n-cpu-moe 40`, q8_0, `-ub 2048`, `--load-mode none`, 8 threads): the largest
+MoE cache that answers is 2000 MiB (2400 loads at 7.7 GB, then cuBLAS fails on the first request). With MTP (3 draft
+tokens) the draft context takes about 2 GB, so no MoE cache fits at all.
+
+| 128k, 4 turns × 16k (2 conversations) | VRAM after load | TTFT per 16k turn | Decode, tok/s |
+|---|---|---|---|
+| llama.cpp, MoE cache 2000 MiB, MTP off | 7.3 GB | 7.6 to 8.6 s | 66 to 71 |
+| llama.cpp, no MoE cache, MTP 3 | 7.3 GB | 8.2 to 9.3 s | 29 to 53 (acceptance 0.52 to 1.0) |
+| Strata, MTP off | 7.1 GB | 4.6 to 5.4 s | 70 to 99 |
+| Strata, MTP 3 | 7.1 GB | 5.6 to 6.3 s | 88 to 107 |
+| (Strata, 256k, MTP off) | | 5.6 to 6.2 s | 66 to 85, one turn 152 |
+
+Readings: (1) decode barely moves with depth (16k → 65k) on either engine. (2) Strata MTP adds 10 to 20% decode and
+about 1 s of TTFT per 16k turn (the draft layer reads the prompt too). (3) llama.cpp MTP at 128k on 8 GB is a trade
+against the MoE cache; the search needs the draft's own settings (`-ctkd/-ctvd q8_0`, `--spec-draft-n-ubatch`) to
+make it fit. (4) Draft acceptance on AIPerf's synthetic prose ranges 0.52 to 1.0 and one Strata turn ran at 152
+tok/s: synthetic text is not code, an argument for a coding dataset in the real search.
+
+### 2026-12-08 22:40: part 2 protocol (review sessions, Pareto search), predictions written before the runs
+
+Workload: `scripts/build_review_sessions.py` builds 4 code-review conversations from llama.cpp commits (public, MIT):
+turn 1 = the source files of the directories the commit touches, at its parent, plus the diff and "review this pull
+request" (53 to 55k tokens, counted with the model's vocabulary through `llama-tokenize`); turns 2 to 4 = short
+follow-ups (corrected code, a test, a 6-bullet summary) with output caps 768, 768, 384 (turn 1: 1024). Session 1
+(`c56be864f`) is the warmup; measured: `951d465f5` (moe-cache code move), `108f73adf` (grammar left factoring),
+`d8c8cc4d9` (server MCP cancel). AIPerf `--custom-dataset-type multi_turn --dataset-sampling-strategy sequential`,
+`--requests 12 --warmup 1`, greedy, natural end of sequence.
+
+`tune.py` additions: `--dataset`, per-turn metrics from `profile_export.jsonl` (`first_ttft_p50_s`,
+`followup_ttft_max_s`, `followup_out_tps`, `session_out_tps`, `decode_p50`, `followup_cached_share`), and
+`search --pareto`: two objectives, follow-up output tok/s (up) and first-turn TTFT (down), constraint follow-up TTFT
+<= 5 s, Optuna's BoTorch sampler (qNEHVI with constraints) after 8 Sobol points, first trial = the known-good setting.
+Spaces (held equal: 128k, 8-bit KV, one slot, prompt cache, greedy, thinking off, same MTP weights):
+
+| llama.cpp | Strata |
+|---|---|
+| `--n-cpu-moe` 36 to 40; `--moe-cache-mib` 0 to 2800 (step 200); `--moe-cache-cpu-share` 0 to 0.5; `-ub` 512 to 2048; load mode mmap / none; MTP draft tokens 0 to 4; draft KV f16 / q8_0; draft `-ub` 256 to 2048. Fixed: q8_0 KV, 8 threads | `--expert-cache` 1000 to 3400 experts (auto: 2615 without MTP, 1504 with); prompt chunk 1024 to 8192; CPU pool workers 0 (default) to 23; suffix drafter on / off; MTP draft tokens 0 to 4. Fixed: int8 KV |
+| seed: part 1 tuned with a 2000 MiB cache (the largest that fits 128k) | seed: 2600 experts, chunk 4096, defaults |
+
+Budget: Bayesian 25 trials per engine, random control 15 per engine (same seed trial), engines alternating
+(`scripts/p2-search.sh`). Repeatability first (`scripts/repeat-check.sh`: each seed 3 times, interleaved).
+
+Predictions:
+1. Both engines clear 50 tok/s of follow-up output; Strata 85 to 105 (MTP 2 or 3 on the front), llama.cpp 65 to 85.
+2. First-turn TTFT (54k): Strata 15 to 20 s, llama.cpp 25 to 30 s; Strata's MTP adds 2 to 4 s to it.
+3. llama.cpp's front is MoE cache vs MTP: with q8_0 draft KV and a small draft `-ub`, MTP 2 to 3 fits beside a
+   1000 to 1400 MiB cache and beats MTP off by 5 to 15%. Without those draft settings MTP loses (as at 22:15).
+4. The Bayesian search reaches a larger hypervolume than random on llama.cpp (larger, constrained space, many OOM
+   points); on Strata the two are close, because Strata's defaults are already near the front.
 
 ## Other published comparisons, and how this study moderates them
 
