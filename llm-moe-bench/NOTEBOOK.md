@@ -15,6 +15,7 @@ context with the same model file; tuning for real use at 256k is a later, separa
 | GPU | NVIDIA GeForce RTX 5070 Laptop, 8 GB (7,619 MiB free at start), sm_120, driver with CUDA 13.5 |
 | llama.cpp | commit 307ffd874 (build 13084), built 2026-12-07 with CUDA 13.5, `-DCMAKE_CUDA_ARCHITECTURES=120` |
 | Strata | 0.2.29 (engine 0.1.73, Control 0.1.77) after `strata update` on 2026-12-08; Qwen4 engine `strata-q4-lite` 0.1.77 |
+| Model files | `SC117/Qwen4-35B-A3B-abliterated-UD-GGUF`, UD-IQ2_XS, revision `adc42b50ad` (2026-12-07 17:53 UTC). **Includes the official Qwen4 MTP update of 2026-12-07**: Qwen pushed new MTP weights (`Qwen/Qwen4-35B-A3B` commit `e45bb9529f`, 2026-12-07 12:22 UTC), Unsloth announced it the same day ([r/unsloth, 2026-12-07 14:17 UTC](https://www.reddit.com/r/unsloth/comments/1yf4ajl/qwen4_mtp_official_update_1520_faster/): MTP lives in shard 1; draft acceptance and speed up 15 to 20% with MTP drafting), and SC117 re-synced UD-IQ2_XS at 17:32 UTC (commit `baf349ada5`: part 1 changed `6a87c51d…` to `e26fdebd…`, part 2 unchanged). Downloads (Europe/Paris): part 2 on 2026-12-07 23:39, part 1 on 2026-12-08 09:43; part 1 SHA-256 checked at 09:57 = `e26fdebdf2c17325…`, the post-update file. Strata pack `SC117/Qwen4-35B-A3B-abliterated-Strata` downloaded 2026-12-08 09:25 to 09:56; its MTP sidecar `Qwen4-35B-A3B-MTP.strata` came at 09:25, two minutes before SC117 added the updated sidecar `…-MTP-ptq-e45bb9529f2e.strata` (08:27 UTC), so the local one is the legacy MTP. Qwen pushed a second MTP update (`c93e56b887`, 2026-12-08 06:25 UTC) that SC117 had not synced at 16:30. **MTP is not used anywhere in this study** (llama-server skips the `blk.40.nextn.*` tensors; Strata installed with `--mtp off`), so neither the update nor the legacy Strata sidecar affects these numbers. MTP drafting is a part 2 candidate. |
 | Load generator | NVIDIA AIPerf 0.14.0 (with the `botorch` extra: BoTorch 0.18.1, GPyTorch 1.15.2, Optuna 5.1, PyTorch 2.15 CPU) |
 | Profilers | Nsight Systems 2026.6.1, Nsight Compute 2026.4.1 |
 | Monitoring | Prometheus (localhost:9090, 15 s scrape) with `nvidia_gpu_exporter` (gaia:9835) and node exporter (gaia:9100); Grafana dashboard "NVIDIA GPU Metrics" |
@@ -503,6 +504,56 @@ instead of 2) reproduce the original trace: 23.9 GB per prompt at `-ub 512` and 
 23.2 to 26.7 GB/s, kernels 1.30 to 1.51 s, GPU idle 1.15 s with mmap against 0.33 s pinned (was 1.27 and 0.40).
 Decode 24.5 to 26.9 ms per token, GPU busy 10.6 to 10.7 ms. `pcie-breakdown.png` now reads the rerun.
 
+### 2026-12-08 15:54–18:21: final matrix, cold vs sustained (headline data for part 1)
+
+Prediction (15:30, before the run): Strata is slower when it starts hot, tuned llama.cpp does not move.
+
+`scripts/final-matrix.sh`: 4 configs (llama.cpp `--fit on`; llama.cpp tuned = `-ncmoe 40` + `--moe-cache-mib 3800`,
+`-ub 2048`, `--load-mode none`, q8_0 KV, 8 threads; Strata default; Strata `--suffix-draft 0`) x 2 workloads (4k and
+28k, same AIPerf scenario as the baselines) x 5 rounds, order rotated per round. `cold`: GPU cooled to 50 C or less
+before every run (fixed integer test), into `runs/final-cold` (15:54 to 17:20). `sustained`: one discarded Strata
+heat-soak run (`runs/final-heatsoak`), then the same 40 runs back to back into `runs/final-sustained` (17:21 to
+18:20). 80/80 ok. Logs `runs/final-matrix-logs/{gpu,cpu}.csv` (0.5 s and 1 s). Busy = GPU utilization 50% or more.
+
+Median over 5 runs [min to max]; decode = 1000 / ITL p50; TTFT p50; output = AIPerf output token throughput.
+
+| Config | Protocol | Decode tok/s | TTFT | Output tok/s | GPU at start | SM clock (busy, median) | Power (busy) | CPU pkg | CPU MHz |
+|---|---|---|---|---|---|---|---|---|---|
+| llama `--fit`, 4k | cold | 36.5 [35.1 to 38.8] | 3.78 s | 22.5 | 44 to 51 C | 2,175 | 59 W | 95 C | 2,249 |
+| | sustained | 36.1 [32.8 to 36.8] | 3.81 s | 21.9 | 67 to 68 C | 2,160 | 60 W | 96 C | 2,226 |
+| llama `--fit`, 28k | cold | 38.7 [32.8 to 41.9] | 26.65 s | 7.2 | 50 to 51 C | 2,205 | 66 W | 92 C | 2,052 |
+| | sustained | 35.8 [30.3 to 40.3] | 26.74 s | 6.8 | 61 to 63 C | 2,197 | 67 W | 94 C | 2,031 |
+| llama tuned, 4k | cold | 76.4 [76.3 to 76.5] | 1.91 s | 46.2 | 50 to 51 C | 2,640 | 89 W | 91 C | 2,003 |
+| | sustained | 76.3 [76.2 to 76.3] | 1.92 s | 46.1 | 61 to 68 C | 2,632 | 90 W | 94 C | 1,997 |
+| llama tuned, 28k | cold | 74.4 [74.3 to 74.4] | 13.89 s | 13.7 | 51 C | 2,670 | 103 W | 92 C | 1,919 |
+| | sustained | 74.3 [74.2 to 74.4] | 13.93 s | 13.6 | 63 to 66 C | 2,647 | 104 W | 95 C | 1,944 |
+| Strata default, 4k | cold | 100.6 [98.7 to 103.2] | 1.38 s | 64.9 | 50 to 51 C | 2,572 | 97 W | 91 C | 2,942 |
+| | sustained | 90.3 [88.2 to 93.5] | 1.40 s | 59.2 | 62 to 66 C | 2,580 | 94 W | 95 C | 2,773 |
+| Strata default, 28k | cold | 99.1 [97.8 to 100.7] | 8.39 s | 18.5 | 50 to 51 C | 2,482 | 113 W | 91 C | 2,181 |
+| | sustained | 91.7 [91.6 to 92.4] | 8.55 s | 21.0 | 68 C | 2,415 | 104 W | 96 C | 2,224 |
+| Strata no draft, 4k | cold | 95.3 [92.0 to 96.1] | 1.41 s | 61.8 | 50 to 51 C | 2,572 | 94 W | 92 C | 2,970 |
+| | sustained | 88.9 [87.2 to 89.0] | 1.43 s | 58.9 | 66 to 68 C | 2,572 | 92 W | 95 C | 2,791 |
+| Strata no draft, 28k | cold | 96.9 [95.7 to 97.1] | 8.41 s | 21.0 | 50 to 51 C | 2,475 | 113 W | 91 C | 2,229 |
+| | sustained | 88.1 [85.4 to 89.4] | 8.62 s | 19.4 | 68 to 69 C | 2,392 | 102 W | 96 C | 2,257 |
+
+1. **Prediction confirmed.** Strata loses 7 to 10% decode when the machine is hot, in all four Strata cells, and the
+   cold and sustained ranges do not overlap. Tuned llama.cpp moves by 0.1 tok/s. TTFT barely moves for anyone
+   (Strata +1 to 2%).
+2. **Mechanism, still not identified, and different per workload.** At 28k the sustained Strata runs have a lower SM
+   clock (2,415 vs 2,482 MHz, -3%) and lower power (103 vs 113 W); the dominant throttle reason changes from software
+   power cap (`0x4`) cold to software thermal slowdown (`0x20`) sustained. At 4k the SM clock is identical (2,572 to
+   2,580) and power is under the limit, yet decode drops 7 to 10%; the mean CPU clock is 6% lower (2,942 to 2,773 MHz)
+   with the CPU package at 95 vs 91 C. Strata runs the CPU harder than llama.cpp tuned (about 2,950 vs 2,000 MHz
+   mean). Consistent with the 15:38 entry: a CPU-side or memory-side share of Strata's decode slows when the shared
+   cooling is saturated. Not proven; GPU memory clock is fixed at 12,001 MHz in all runs.
+3. **The CPU is hot in every run** (91 to 96 C package mean), even "cold" ones: the cold protocol cools the GPU, not
+   the CPU. The laptop shares one cooling system.
+4. **Drafter:** +5% at 4k cold (100.6 vs 95.3), +2% at 4k sustained, +2 to 4% at 28k. Small; output tok/s at 28k is
+   not ordered (18.5 vs 21.0 cold).
+5. **Headline for the article**: Strata 89 to 101 tok/s decode vs tuned llama.cpp 74 to 76 vs `--fit` 36 to 39.
+   Strata leads tuned llama.cpp by 16 to 32% depending on heat; tuned llama.cpp is 1.9 to 2.1x `--fit` and does not care
+   about heat. Report both protocols.
+
 ## Grafana screenshots
 
 Taken automatically with headless Chrome (`scripts/grafana_shots.py`, Playwright, a read-only Grafana token
@@ -552,10 +603,11 @@ Regenerate with `python3 scripts/make_figures.py` from this folder (reads `data/
 | `figures/search-noise.png` | repeated settings: the spread between runs is as large as the gain | done |
 | `figures/telemetry-phase1-4k.png`, `-phase1-28k.png`, `-search-botorch-4k.png` | GPU utilization, VRAM, power, SM clock, PCIe host→GPU, CPU busy | done |
 | `figures/grafana-gpu-<run>.png`, `grafana-node-<run>.png` | both Grafana dashboards during each run | done |
-| `figures/tools-baseline.png` | both tools, own configuration: decode, TTFT, output tok/s at 4k and 28k, one dot per restart, cache misses only | done |
+| `figures/tools-baseline.png` | both tools, own configuration: decode, TTFT, output tok/s at 4k and 28k, one dot per run, cache misses only; from the final matrix, cold runs | done |
 | `figures/telemetry-base-*.png` | the four baselines' GPU and CPU telemetry | done |
 | `figures/moe-cache.png` | llama.cpp cache arms at 4k: decode, TTFT, output tok/s, one dot per restart, against `--fit on` | done |
-| `figures/tools-tuned.png` | llama.cpp `--fit on` and tuned (MoE cache) against Strata (drafter off and default), 4k and 28k | done |
+| `figures/tools-tuned.png` | llama.cpp `--fit on` and tuned (MoE cache) against Strata (drafter off and default), 4k and 28k; from the final matrix, cold runs filled, sustained runs hollow | done |
+| `figures/thermal-cold-vs-sustained.png` | final matrix decode per run, cold start against sustained, every configuration and workload | done |
 | `figures/nsight-llama-vs-strata.png` | prefill and one decoded token split into kernels / exposed copies / idle, llama.cpp tuned vs Strata (Nsight Systems) | done |
 | `figures/pcie-breakdown.png` | llama.cpp prefill split into kernels / weight copies / GPU idle, and a decoded token split into GPU busy / waiting for the CPU (Nsight Systems) | done |
 

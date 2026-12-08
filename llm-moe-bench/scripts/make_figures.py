@@ -342,6 +342,90 @@ def nsight_tools():
     fig.savefig(OUT / "nsight-llama-vs-strata.png"); plt.close(fig)
 
 
+# ------------------------------------------------------------ final matrix (headline data): cold and sustained protocols
+FINAL = [("llama-fit", "llama.cpp, --fit on (default)", GREY), ("llama-tuned", "llama.cpp, tuned + MoE cache", ORANGE),
+         ("strata-nodraft", "Strata, drafter off", BLUE), ("strata-default", "Strata, default (suffix drafter)", BLUE)]
+
+
+def final_vals(proto, cfg, wk, f):
+    run = f"final-{proto}"
+    tags = [r["tag"] for r in load(run) if r["ok"] and re.fullmatch(rf"{cfg}-{wk}-\d+", r["tag"])]
+    return [f(clean(run, t)) for t in tags]
+
+
+def final_dots(ax, configs, wk, f, target=None, sustained=True):
+    """One row per configuration: cold runs as filled dots, sustained runs as hollow dots just below, medians as ticks."""
+    for y, (cfg, label, color) in enumerate(reversed(configs)):
+        for proto, dy, face in (("cold", 0.13, color), ("sustained", -0.13, "white")) if sustained else (("cold", 0, color),):
+            vals = final_vals(proto, cfg, wk, f)
+            ax.scatter(vals, [y + dy] * len(vals), s=40 if face == "white" else 64, facecolor=face,
+                       edgecolor=color if face == "white" else "white", linewidth=1.5 if face == "white" else 1, zorder=3)
+            if vals:
+                m = sorted(vals)[len(vals) // 2]
+                ax.plot([m, m], [y + dy - 0.11, y + dy + 0.11], color=color, lw=2, zorder=2)
+    if target:
+        ax.axvline(target, color=INK2, lw=1, ls=(0, (3, 3)))
+        ax.text(target, len(configs) - 0.55, " target 50", color=INK2, fontsize=8, va="bottom")
+    ax.set_yticks(range(len(configs))); ax.set_yticklabels([c[1] for c in reversed(configs)])
+    ax.set_ylim(-0.6, len(configs) - 0.3); ax.set_xlim(left=0); ax.grid(axis="y", visible=False)
+
+
+def final_figure(configs, out, title, sustained=True):
+    fig, axes = plt.subplots(2, 3, figsize=(11, 1.2 + 0.62 * 2 * len(configs)))
+    for j, (name, f, target) in enumerate(METRICS):
+        for i, wk in enumerate(("4k", "28k")):
+            final_dots(axes[i][j], configs, wk, f, target, sustained)
+            if j:
+                axes[i][j].set_yticklabels([])
+        axes[1][j].set_xlabel(name)
+    axes[0][0].set_title("4k in / 256 out", loc="left", fontsize=10, color=INK2)
+    axes[1][0].set_title("28k in / 256 out", loc="left", fontsize=10, color=INK2)
+    if sustained:
+        from matplotlib.lines import Line2D
+        h = [Line2D([], [], ls="", marker="o", ms=7, mfc=INK2, mec="white", label="cold start (GPU at 50 C or less)"),
+             Line2D([], [], ls="", marker="o", ms=7, mfc="white", mec=INK2, mew=1.5, label="sustained (back to back)")]
+        fig.legend(handles=h, loc="upper left", bbox_to_anchor=(0.01, 0.955), ncol=2, frameon=False, fontsize=8.5)
+    fig.suptitle(title, x=0.01, ha="left", fontsize=11, color=INK)
+    fig.tight_layout(rect=(0, 0, 1, 0.93 if sustained else 0.97))
+    fig.savefig(OUT / out); plt.close(fig)
+
+
+def final_baseline():
+    final_figure([FINAL[0], FINAL[2], FINAL[3]], "tools-baseline.png",
+                 "Out of the box, same UD-IQ2_XS file, 32k context: 5 cold-start runs per configuration (one dot per run)",
+                 sustained=False)
+
+
+def final_tuned():
+    final_figure(FINAL, "tools-tuned.png",
+                 "Same UD-IQ2_XS file, 32k context: llama.cpp before and after tuning, against Strata (5 runs per protocol)")
+
+
+def final_thermal():
+    """Decode only, one axis: cold start against sustained, per configuration and workload."""
+    rows = [(c, l, col, wk) for wk in ("4k", "28k") for c, l, col in FINAL]
+    fig, ax = plt.subplots(figsize=(8.5, 4.6))
+    f = lambda m: m["decode_tps"]
+    for y, (cfg, label, color, wk) in enumerate(reversed(rows)):
+        cold, sus = final_vals("cold", cfg, wk, f), final_vals("sustained", cfg, wk, f)
+        med = lambda v: sorted(v)[len(v) // 2]
+        if cold and sus:
+            ax.plot([med(cold), med(sus)], [y, y], color=GRID, lw=3, zorder=1)
+        ax.scatter(cold, [y + 0.12] * len(cold), s=60, facecolor=color, edgecolor="white", linewidth=1, zorder=3)
+        ax.scatter(sus, [y - 0.12] * len(sus), s=36, facecolor="white", edgecolor=color, linewidth=1.5, zorder=3)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([f"{l}, {wk}" for _, l, _, wk in reversed(rows)], fontsize=9)
+    ax.axhline(3.5, color=GRID, lw=1)
+    ax.set_xlim(left=0); ax.grid(axis="y", visible=False); ax.set_xlabel("decode tok/s (1 / ITL median), one dot per run")
+    from matplotlib.lines import Line2D
+    h = [Line2D([], [], ls="", marker="o", ms=7, mfc=INK2, mec="white", label="cold start (GPU at 50 C or less)"),
+         Line2D([], [], ls="", marker="o", ms=7, mfc="white", mec=INK2, mew=1.5, label="sustained (back to back)")]
+    ax.legend(handles=h, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, frameon=False, fontsize=8.5)
+    fig.suptitle("Does a warm GPU slow decode? Cold start against sustained runs, same configurations",
+                 x=0.01, ha="left", fontsize=11, color=INK)
+    fig.tight_layout()
+    fig.savefig(OUT / "thermal-cold-vs-sustained.png"); plt.close(fig)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     search_progress(); prompt_vs_decode(); noise()
@@ -357,6 +441,8 @@ if __name__ == "__main__":
                 telemetry(f"base-{t}-iq2-{w}", f"Baseline, {label}, UD-IQ2_XS, {wname}")
     if Path("data/moecache-iq2-28k-r2/trials.jsonl").exists():
         moe_cache(); tools_tuned()
+    if Path("data/final-sustained/trials.jsonl").exists():      # headline data: overrides tools-baseline and tools-tuned
+        final_baseline(); final_tuned(); final_thermal()
     if Path("data/strata-nsys-iq2-4k/phases.jsonl").exists():
         nsight_tools()
         telemetry("moecache-iq2-4k", "llama.cpp MoE cache arms, 4k-token prompts")

@@ -1,0 +1,11 @@
+soak/server.log:[strata] filling the GPU's expert cache (3810 experts, 3.53 GiB of VRAM) ...
+soak/server.log:[strata] done: 256 tokens in 4 s (102.4 tok/s) (length, cancel=False), expert cache 90.2% hit (+3.0% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (105.0 tok/s) (length, cancel=False), expert cache 95.7% hit (+1.4% of the routed experts over PCIe)
+soak/server.log:[strata] done: 177 tokens in 3 s (100.3 tok/s) (stop, cancel=False), expert cache 94.2% hit (+1.9% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (100.2 tok/s) (length, cancel=False), expert cache 95.3% hit (+1.7% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (95.4 tok/s) (length, cancel=False), expert cache 95.2% hit (+1.6% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (92.6 tok/s) (length, cancel=False), expert cache 94.6% hit (+2.1% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (89.9 tok/s) (length, cancel=False), expert cache 94.0% hit (+2.5% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (92.9 tok/s) (length, cancel=False), expert cache 95.4% hit (+1.5% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (90.9 tok/s) (length, cancel=False), expert cache 95.5% hit (+1.5% of the routed experts over PCIe)
+soak/server.log:[strata] done: 256 tokens in 4 s (95.8 tok/s) (length, cancel=False), expert cache 95.7% hit (+1.3% of the routed experts over PCIe)
