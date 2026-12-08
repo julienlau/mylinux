@@ -554,6 +554,35 @@ Median over 5 runs [min to max]; decode = 1000 / ITL p50; TTFT p50; output = AIP
    Strata leads tuned llama.cpp by 16 to 32% depending on heat; tuned llama.cpp is 1.9 to 2.1x `--fit` and does not care
    about heat. Report both protocols.
 
+## Other published comparisons, and how this study moderates them
+
+Read 2026-12-08 for the article (subsection "How do these results compare with other published benchmarks?").
+
+**SOTAAZ, "Strata vs llama.cpp on the same Qwen3.8-Flash-Next file"**
+(https://sotaaz.com/post/strata-qwen-flash-next-llamacpp-en, measured 2026-10-05). Qwen3.8-Flash-Next IQ2_XS (125B,
+6B active), NVIDIA A100 80GB + EPYC 7742; condition B holds both engines to about 12 GiB of VRAM. Strata decode 62.9
+vs llama.cpp 23.4 tok/s (2.7x), 29K prompt read 2,726 vs 275 tok/s (about 10x). No score difference (GSM8K,
+HumanEval, COCO pointing); Strata defaults repeat byte for byte at temperature 0 on only 12 of 30 questions under the
+12 GiB split (fixed by its reproducibility switches, at a decode cost). Their setup, and what this study says about it:
+
+| Their setup | This study |
+|---|---|
+| llama.cpp `-ngl 99 --n-cpu-moe 42`, `-lm mmap`, default `-ub` | mmap + `-ub 512` is the slow configuration: pinned (`--load-mode none`) + `-ub 2048` halved TTFT (3.78 to 1.89 s), the MoE cache doubled decode |
+| llama.cpp `d89651a` (2026-10-05) | the MoE cache was added in `d6cf9acb2` on 2026-10-07 (#29887); `git merge-base --is-ancestor` confirms `d89651a` lacks it. `--load-mode none` and `-ub` exist in `d89651a` (behavior there not checked) |
+| Strata MTP drafting on (`--spec 4`), KV int8; llama.cpp no drafting, KV f16 | no MTP in either engine, KV int8 vs q8_0; Strata's suffix drafter adds 2 to 6% on these prompts |
+| gap 2.7x decode, 7 to 10x prompt | out of the box 2.5 to 2.8x decode, about 3x TTFT; after tuning 17 to 30% decode, 1.35 to 1.65x TTFT |
+
+Reading: same direction (Strata faster on a small VRAM budget); the size of their gap mostly reflects llama.cpp's
+default offload. Quality and Strata repeatability were not tested here; their results on those stand.
+
+**llama.cpp discussion 15180, "llama.cpp vs vllm performance comparison"** (Johannes Gaessler, 2025-08-08,
+https://github.com/ggml-org/llama.cpp/discussions/15180). Dense Qwen 2.5 3B fully in VRAM, RTX 4090 clock limited to
+1,350 MHz, 6 independent runs averaged per point. One request at a time: llama.cpp needed 93.6 to 100.2% of vLLM's
+time per request; 16 parallel: 99.2 to 125.6%. Relevance: when the model fits in VRAM, llama.cpp's single-stream speed
+matches a serving engine, so the gaps here come from experts in system RAM. A fixed clock would remove most of the
+thermal effect of the final matrix; this study kept default clocks (as the laptop is used) and reports cold and
+sustained runs. Locking the clock (`nvidia-smi -lgc`, needs root) is an option for part 2.
+
 ## Grafana and Nsight Systems: what each one shows
 
 Written 2026-12-08 for the article (section "What does NVIDIA Nsight Systems show that Grafana does not?").
