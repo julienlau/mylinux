@@ -554,6 +554,28 @@ Median over 5 runs [min to max]; decode = 1000 / ITL p50; TTFT p50; output = AIP
    Strata leads tuned llama.cpp by 16 to 32% depending on heat; tuned llama.cpp is 1.9 to 2.1x `--fit` and does not care
    about heat. Report both protocols.
 
+## Grafana and Nsight Systems: what each one shows
+
+Written 2026-12-08 for the article (section "What does NVIDIA Nsight Systems show that Grafana does not?").
+Grafana shows how much and when; Nsight Systems shows why. Grafana plots counters: the driver reports how busy the
+GPU was and how many bytes crossed PCIe, Prometheus samples them every 15 s, Grafana draws the averages. Nsight
+Systems records a timeline: every GPU kernel, every copy and every CUDA call from the CPU, each with start and end
+times, so the gaps can be attributed.
+
+| Question | Grafana, 15 s samples | Nsight Systems, one traced prompt | Source |
+|---|---|---|---|
+| Is the GPU busy? | a share of time per sample: 39% | 1.52 s kernels, 0.95 s copies, 1.26 s idle in a 3.78 s prompt | baseline Grafana capture; entry 11:10, `-ub 512` mmap arm |
+| How fast is PCIe? | an average per sample: peaks around 9 GB/s | 23 to 27 GB/s while copying, 24 GB per prompt | entries 10:25 and 11:10 |
+| Why is the GPU idle? | not visible | 1.89 s of host time inside `cudaMemcpyAsync`, staging pageable memory; `srcKind` labels each copy pageable or pinned | entry 11:10, `nsys_phases.py` |
+| Do copies overlap kernels? | not visible | no: GPU busy = kernels + copies in every arm | entry 11:10, point 6 |
+| What does a generated token wait for? | not visible | 10.6 ms GPU busy in a 25 ms token; the rest waits for CPU expert compute | entry 11:10, point 7; r2 rerun |
+| Does heat slow the runs down? | yes: 80 runs over 2.5 h, throttle reasons included (`grafana-throttle-final-cold-vs-sustained.png`) | not practical: a trace covers a few requests | final matrix entry |
+
+Grafana values come from the llama.cpp default-configuration baseline; trace values from one 4k prompt with
+`--n-cpu-moe 25`, `-ub 512`, mmap. Practice: use Grafana to find where and when to look and to catch slow effects
+(heat), then a trace to find what to change. Here the dashboard said "PCIe", the trace said "pageable memory", and
+the fix was `--load-mode none`, not a faster bus.
+
 ## Grafana screenshots
 
 Taken automatically with headless Chrome (`scripts/grafana_shots.py`, Playwright, a read-only Grafana token
