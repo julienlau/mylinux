@@ -587,6 +587,8 @@ on top of each image (Europe/Paris, the time zone of both machines and of the da
 | `moecache-job` (`moecache-iq2-4k` + `moecache-iq2-28k`) | 13:30:35–13:58:41; the 4k and 28k arms ran interleaved in one job, so they share one window |
 | `moecache-iq2-4k-nsys` | 13:58:41–13:59:47 |
 | `strata-nsys-iq2-4k` | 13:59:39–14:01:48 |
+| `final-cold` | 15:53:47 to 17:20:58; 40 runs, GPU cooled to 50 C before each, so the gaps between runs are the cooldowns. Throttle history: only SW Power Cap blips |
+| `final-sustained` | 17:21:53 to 18:21:56; 40 back-to-back runs after the heat-soak run. Throttle history shows SW Thermal Slowdown bars next to SW Power Cap: the visual for the thermal paragraph. The gauges show the end of the window (idle), not the run |
 
 `figures/grafana-windows.json` has the exact millisecond values.
 
@@ -608,6 +610,7 @@ Regenerate with `python3 scripts/make_figures.py` from this folder (reads `data/
 | `figures/moe-cache.png` | llama.cpp cache arms at 4k: decode, TTFT, output tok/s, one dot per restart, against `--fit on` | done |
 | `figures/tools-tuned.png` | llama.cpp `--fit on` and tuned (MoE cache) against Strata (drafter off and default), 4k and 28k; from the final matrix, cold runs filled, sustained runs hollow | done |
 | `figures/thermal-cold-vs-sustained.png` | final matrix decode per run, cold start against sustained, every configuration and workload | done |
+| `figures/grafana-throttle-final-cold-vs-sustained.png` | Grafana GPU dashboard, throttle-reasons panel cropped from the `final-cold` and `final-sustained` captures, stacked: cold shows only SW Power Cap, sustained adds SW Thermal Slowdown (crop of the 2,400 px captures, box x 23 to 1195, y 1221 to 1549) | done |
 | `figures/nsight-llama-vs-strata.png` | prefill and one decoded token split into kernels / exposed copies / idle, llama.cpp tuned vs Strata (Nsight Systems) | done |
 | `figures/pcie-breakdown.png` | llama.cpp prefill split into kernels / weight copies / GPU idle, and a decoded token split into GPU busy / waiting for the CPU (Nsight Systems) | done |
 
