@@ -1,4 +1,0 @@
-n40-c3800/server.log:0.03.667.769 I impl:      CUDA0 MoE cache size =  3798.49 MiB for 9712.00 MiB of host experts, 0% of the misses on the CPU
-n40-c3800/server.log:0.27.668.474 I llama_moe_cache: ubatch <= 8: hits = 78660, misses = 5617 (0 on the CPU), hit rate = 93.34%, uploaded = 5285.65 MiB
-n40-c3800/server.log:0.27.668.477 I llama_moe_cache: ubatch  > 8: hits = 3089, misses = 4003 (0 on the CPU), hit rate = 43.56%, uploaded = 3796.45 MiB
-n40-c3800/server.log:0.27.668.478 I llama_moe_cache: large batches: 75966 experts copied from the cache, 23991.23 MiB
