@@ -554,6 +554,33 @@ Median over 5 runs [min to max]; decode = 1000 / ITL p50; TTFT p50; output = AIP
    Strata leads tuned llama.cpp by 16 to 32% depending on heat; tuned llama.cpp is 1.9 to 2.1x `--fit` and does not care
    about heat. Report both protocols.
 
+### 2026-12-08 20:45: UD-IQ4_XS file check (start of part 2: Strata only, 256k, code review)
+
+Part 2 candidate quant: UD-IQ4_XS, which Strata's Qwen4 catalog runs as a GGUF build
+(`qwen4_family.GGUF_BUILDS`: UD-Q4_K_XL, UD-IQ4_XS, UD-IQ3_XXS, Q5/Q6/Q8). UD-Q3_K_XL is not in that list, and SC117
+publishes no UD-IQ3_XXS, so "Q3" on Strata would be an untested custom build.
+
+| Shard (`~/gguf` on gaia) | Size | Downloaded (Paris) | Local SHA-256 = Hub `main` (`adc42b50ad`) | Last Hub change |
+|---|---|---|---|---|
+| `UD-IQ4_XS-00001-of-00002` | 20.52 GB | 2026-12-07 23:31 | `7cfc30e5159a6734…` yes | `d1875049ba`, 2026-12-07 16:59 UTC, "Sync official 2026-12-07 Qwen4 MTP weights (UD-IQ4_XS)" |
+| `UD-IQ4_XS-00002-of-00002` | 11.52 GB | 2026-12-07 23:39 | `419b93856e79a6f2…` yes | `ea2d97abe1`, 2026-12-05 (tier added); same bytes as every tier's part 2 |
+
+The local shard 1 is the post-MTP-update file (downloaded 6.5 h after the sync). Qwen's second MTP update (`c93e56b887`,
+2026-12-08 06:25 UTC) is not synced by SC117 as of `adc42b50ad`.
+
+SC117's model card quality figures do not rank the quants: its "KLD" and "ΔPPL" compare each abliterated tier with the
+official file of the *same* quant (the abliteration's cost, 0.035 to 0.040 for all tiers), on a 4-chunk 5-domain
+corpus. Its code PPL even orders UD-Q3_K_XL (3.669) behind UD-IQ2_XS (3.630) and UD-Q2_K_XL (3.614), which on 4
+chunks is noise. IQ2_XS vs IQ4_XS quality has to be measured here: KLD against UD-Q8_K_XL (`llama-perplexity
+--kl-divergence`) on a code corpus, plus a planted-bug review set.
+
+MTP on Strata 0.2.29 for a UD GGUF build does not read the draft layer from shard 1: setup builds it from Qwen's own
+BF16 MTP tensors (`tools/mtp_fetch.py` → `mtp_pack.py` → `mtp_rt.py`, about 1.7 GB fetched) pinned at
+`Qwen/Qwen4-35B-A3B@e45bb9529f` (`qwen4_family.HF_REVISION`), the first 2026-12-07 update. Qwen's second update
+(`c93e56b887`) is not in Strata yet. The drafter is the official, not abliterated, head: every draft is verified, so
+text is unchanged, but acceptance (and so the speedup) may be a little lower than on the official model. Our IQ2_XS
+install has no drafter (`--mtp off`); turning MTP on means re-running setup with the fetch.
+
 ## Other published comparisons, and how this study moderates them
 
 Read 2026-12-08 for the article (subsection "How do these results compare with other published benchmarks?").
